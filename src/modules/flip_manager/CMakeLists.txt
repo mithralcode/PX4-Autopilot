@@ -1,6 +1,6 @@
 ############################################################################
 #
-#   Copyright (c) 2025 Oliver Clarke. All rights reserved.
+#   Copyright (c) 2026 Oliver Clarke - olivercclarke1714@gmail.com . All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
@@ -32,16 +32,15 @@
 ############################################################################
 
 px4_add_module(
-	MODULE modules__flip_control
-	MAIN flip_control
-	COMPILE_FLAGS
-		${MAX_CUSTOM_OPT_LEVEL}
-	SRCS
-		flip_control_main.cpp
-		flip_control.hpp
-	MODULE_CONFIG
-		flip_control_params.yaml
-	DEPENDS
-		mathlib
-		px4_work_queue
-	)
+    MODULE modules__flip_manager
+    MAIN flip_manager
+    SRCS
+        flip_manager_main.cpp
+	flip_manager.hpp
+    MODULE_CONFIG
+        flip_manager_params.yaml
+    DEPENDS
+        mathlib
+        px4_work_queue
+        uorb_headers
+)
