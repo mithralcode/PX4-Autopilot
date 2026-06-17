@@ -157,26 +157,43 @@ MulticopterRateControl::Run()
 			// generate the rate setpoint from sticks
 			manual_control_setpoint_s manual_control_setpoint;
 
-			if (_manual_control_setpoint_sub.update(&manual_control_setpoint)) {
-				// manual rates control - ACRO mode
-				const Vector3f man_rate_sp{
-					math::superexpo(manual_control_setpoint.roll, _param_mc_acro_expo.get(), _param_mc_acro_supexpo.get()),
-					math::superexpo(-manual_control_setpoint.pitch, _param_mc_acro_expo.get(), _param_mc_acro_supexpo.get()),
-					math::superexpo(manual_control_setpoint.yaw, _param_mc_acro_expo_y.get(), _param_mc_acro_supexpoy.get())};
+			flip_status_s flip_status{};
+			_flip_status_sub.copy(&flip_status);
 
-				_rates_setpoint = man_rate_sp.emult(_acro_rate_max);
-				_thrust_setpoint(2) = -(manual_control_setpoint.throttle + 1.f) * .5f;
-				_thrust_setpoint(0) = _thrust_setpoint(1) = 0.f;
+			if (!flip_status.active) {
 
-				// publish rate setpoint
-				vehicle_rates_setpoint.roll = _rates_setpoint(0);
-				vehicle_rates_setpoint.pitch = _rates_setpoint(1);
-				vehicle_rates_setpoint.yaw = _rates_setpoint(2);
-				_thrust_setpoint.copyTo(vehicle_rates_setpoint.thrust_body);
-				vehicle_rates_setpoint.timestamp = hrt_absolute_time();
+				if (_manual_control_setpoint_sub.update(&manual_control_setpoint)) {
 
-				_vehicle_rates_setpoint_pub.publish(vehicle_rates_setpoint);
+					// manual rates control - ACRO mode
+					const Vector3f man_rate_sp{
+						math::superexpo(manual_control_setpoint.roll, _param_mc_acro_expo.get(), _param_mc_acro_supexpo.get()),
+						math::superexpo(-manual_control_setpoint.pitch, _param_mc_acro_expo.get(), _param_mc_acro_supexpo.get()),
+						math::superexpo(manual_control_setpoint.yaw, _param_mc_acro_expo_y.get(), _param_mc_acro_supexpoy.get())};
+
+					_rates_setpoint = man_rate_sp.emult(_acro_rate_max);
+					_thrust_setpoint(2) = -(manual_control_setpoint.throttle + 1.f) * .5f;
+					_thrust_setpoint(0) = _thrust_setpoint(1) = 0.f;
+
+					// publish rate setpoint
+					vehicle_rates_setpoint.roll = _rates_setpoint(0);
+					vehicle_rates_setpoint.pitch = _rates_setpoint(1);
+					vehicle_rates_setpoint.yaw = _rates_setpoint(2);
+					_thrust_setpoint.copyTo(vehicle_rates_setpoint.thrust_body);
+					vehicle_rates_setpoint.timestamp = hrt_absolute_time();
+
+					_vehicle_rates_setpoint_pub.publish(vehicle_rates_setpoint);
+
+				}
+			} else {
+				if (_vehicle_rates_setpoint_sub.update(&vehicle_rates_setpoint)) {
+					_rates_setpoint(0) = vehicle_rates_setpoint.roll;
+					_rates_setpoint(1) = vehicle_rates_setpoint.pitch;
+					_rates_setpoint(2) = vehicle_rates_setpoint.yaw;
+					_thrust_setpoint = Vector3f(vehicle_rates_setpoint.thrust_body);
+        			}
+				//PX4_WARN("[FlipManager] Bypassing ACRO setpoints!");
 			}
+
 
 		} else if (_vehicle_rates_setpoint_sub.update(&vehicle_rates_setpoint)) {
 			_rates_setpoint(0) = PX4_ISFINITE(vehicle_rates_setpoint.roll)  ? vehicle_rates_setpoint.roll  : rates(0);

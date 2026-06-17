@@ -1,0 +1,135 @@
+module_name: flip_manager
+parameters:
+- group: Flip Manager
+  definitions:
+    FLIP_EN:
+      description:
+        short: Enable flip manager
+        long: |-
+          Set to 1 to enable the flip manager module.
+          Set to 0 to disable all flip functionality.
+          Requires reboot.
+      type: int32
+      boolean: true
+      default: 0
+      reboot_required: true
+    FLIP_RC_CHAN:
+      description:
+        short: RC channel for flip trigger
+        long: |-
+          RC channel number used to trigger a flip (1-18).
+          Set to 0 to disable RC triggering.
+      type: int32
+      default: 0
+      min: 0
+      max: 18
+    FLIP_DIR_DEFAULT:
+      description:
+        short: Default flip direction
+        long: |-
+          Default direction used when a flip is triggered without an
+          explicit direction being specified or over RC.
+
+          1 = Forward
+          2 = Forward-Right
+          3 = Right
+          4 = Back-Right
+          5 = Back
+          6 = Back-Left
+          7 = Left
+          8 = Forward-Left
+      type: int32
+      default: 3
+      min: 1
+      max: 8
+- group: Flip Manager Throttle
+  definitions:
+    FLIP_THR_INIT:
+      description:
+        short: Initial throttle
+        long: |-
+          Normalized throttle applied during the initial pop phase (0 to FLIP_ANG_INIT degrees).
+          Higher values generate more rotational momentum.
+      type: float
+      default: 0.70
+      min: 0.00
+      max: 1.00
+      decimal: 2
+      increment: 0.05
+    FLIP_THR_TRANS:
+      description:
+        short: Transition throttle
+        long: |-
+          Normalized throttle applied during the main rotation phase (FLIP_ANG_INIT to FLIP_ANG_TRANS degrees).
+          Lower values reduce altitude loss during the flip.
+      type: float
+      default: 0.10
+      min: 0.00
+      max: 1.00
+      decimal: 2
+      increment: 0.05
+    FLIP_THR_REC:
+      description:
+        short: Recovery throttle
+        long: |-
+          Normalized throttle applied during the recovery phase (FLIP_ANG_TRANS to FLIP_ANG_REC degrees).
+          Higher values arrest altitude loss more aggressively.
+      type: float
+      default: 0.80
+      min: 0.00
+      max: 1.00
+      decimal: 2
+      increment: 0.05
+- group: Flip Manager Rate and Angles
+  definitions:
+    FLIP_RATE:
+      description:
+        short: Flip rate
+        long: |-
+          Rate in deg/s for flips.
+      type: float
+      unit: deg/s
+      default: 600.0
+      min: 90.0
+      max: 1200.0
+      decimal: 1
+      increment: 10.0
+    FLIP_ANG_INIT:
+      description:
+        short: Initial phase end angle
+        long: |-
+          Accumulated rotation in degrees at which the initial throttle pop
+          phase ends and the main rotation phase begins.
+      type: float
+      unit: deg
+      default: 45.0
+      min: 0.0
+      max: 90.0
+      decimal: 1
+      increment: 5.0
+    FLIP_ANG_TRANS:
+      description:
+        short: Transition phase end angle
+        long: |-
+          Accumulated rotation in degrees at which the main rotation phase
+          ends and the recovery phase begins.
+      type: float
+      unit: deg
+      default: 330.0
+      min: 270.0
+      max: 355.0
+      decimal: 1
+      increment: 5.0
+    FLIP_ANG_REC:
+      description:
+        short: Recovery phase end angle
+        long: |-
+          Accumulated rotation in degrees at which the recovery phase ends
+          and control is handed back to the pilot.
+      type: float
+      unit: deg
+      default: 360.0
+      min: 340.0
+      max: 360.0
+      decimal: 1
+      increment: 1.0

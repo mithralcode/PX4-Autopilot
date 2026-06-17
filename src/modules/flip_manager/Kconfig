@@ -1,0 +1,12 @@
+menuconfig MODULES_FLIP_MANAGER
+        bool "flip_manager"
+        default n
+        ---help---
+                Enable support for flip_manager
+
+menuconfig USER_FLIP_MANAGER
+        bool "flip_manager running as userspace module"
+        default n
+        depends on BOARD_PROTECTED && MODULES_FLIP_MANAGER
+        ---help---
+                Put flip_manager in userspace memory
