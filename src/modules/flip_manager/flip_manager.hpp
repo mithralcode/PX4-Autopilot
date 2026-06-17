@@ -55,6 +55,8 @@
 #include <uORB/topics/flip_status.h>
 #include <uORB/topics/vehicle_local_position.h>
 #include <uORB/topics/estimator_status_flags.h>
+// Note: Depending on your exact PX4 branch version, the path may alternatively be:
+
 
 class FlipManager : public ModuleBase,
 		    public ModuleParams,
@@ -125,6 +127,7 @@ private:
 	float	_final_altitude{0.0f};
 	float	_last_channel_value{0.0f};
 	float	_total_rotation_rad{0.0f};
+	hrt_abstime _restore_start_time{0};
 	uint8_t	_pre_flip_mode{UINT8_MAX};
 	FlipAxis _flip_axis;
 	hrt_abstime _last_run_timestamp{0};
@@ -157,6 +160,7 @@ private:
 		(ParamFloat<px4::params::FLIP_RATE>)		_param_flip_rate,
 		(ParamFloat<px4::params::FLIP_ANG_INIT>)	_param_flip_angle_initial_deg, // Need be converted to radians
 		(ParamFloat<px4::params::FLIP_ANG_TRANS>)	_param_flip_angle_transition_deg,
-		(ParamFloat<px4::params::FLIP_ANG_REC>)		_param_flip_angle_recovery_deg
+		(ParamFloat<px4::params::FLIP_ANG_REC>)		_param_flip_angle_recovery_deg,
+		(ParamInt<px4::params::FLIP_RESTORE_MS>)		_restore_duration_us
 	)
 };
