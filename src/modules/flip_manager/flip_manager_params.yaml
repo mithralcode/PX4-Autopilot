@@ -23,6 +23,19 @@ parameters:
       default: 0
       min: 0
       max: 18
+    FLIP_RESTORE_MS:
+      description:
+        short: Restore brake duration
+        long: |-
+          Time in milliseconds to continue publishing zero-rate
+          setpoints after flip completion before returning control
+          to the previous flight mode.
+      type: int32
+      default: 500
+      min: 0
+      max: 5000
+      unit: ms
+      increment: 50
     FLIP_DIR_DEFAULT:
       description:
         short: Default flip direction

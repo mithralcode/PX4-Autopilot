@@ -69,6 +69,8 @@ void FlipManager::abort_flip()
 {
 	uint8_t return_mode = _pre_flip_mode;
 
+	PX4_ERR("[FlipManager] Aborting flip");
+
 	if (return_mode == UINT8_MAX) {
 		PX4_ERR("[FlipManager] Invalid pre-flip mode, defaulting to POSITION");
 		return_mode = PX4_CUSTOM_MAIN_MODE_POSITION;
@@ -304,16 +306,19 @@ void FlipManager::Run()
 
 	//const bool kill_switch = manual.killswitch;
 
-	if (!armed) {
+	const bool flipping = (_manager_state == ManagerState::FLIP_INITIAL
+                               || _manager_state == ManagerState::FLIP_TRANSITION
+                               || _manager_state == ManagerState::FLIP_RECOVERY
+				|| _manager_state == ManagerState::RESTORE_FLIGHT);
+
+
+	if (!armed && flipping) {
 		// Immediately abort any flip
 
+		PX4_ERR("[FlipManager] Flip timed out, aborting");
 		abort_flip();
 		return;
 	}
-
-	const bool flipping = (_manager_state == ManagerState::FLIP_INITIAL
-                               || _manager_state == ManagerState::FLIP_TRANSITION
-                               || _manager_state == ManagerState::FLIP_RECOVERY);
 
 	if (flipping && _flip_start_time != 0 && hrt_elapsed_time(&_flip_start_time) > FLIP_TIMEOUT_US)  {
 
@@ -380,8 +385,7 @@ void FlipManager::Run()
 
         // publish flip status every tick
         flip_status_s flip_status{};
-        flip_status.active    = (_manager_state != ManagerState::IDLE
-                                 && _manager_state != ManagerState::RESTORE_FLIGHT);
+        flip_status.active    = (_manager_state != ManagerState::IDLE);
         flip_status.timestamp = hrt_absolute_time();
         _flip_status_pub.publish(flip_status);
 }
@@ -465,41 +469,56 @@ void FlipManager::flip_state_machine(bool in_acro)
                 rates_setpoint.thrust_body[2]    = thr_rec;
                 _rates_setpoint_pub.publish(rates_setpoint);
                 if (_total_rotation_rad >= ang_rec) {
-                        PX4_INFO("[FlipManager] RECOVERY -> SWITCHING BACK");
+                        PX4_INFO("[FlipManager] RECOVERY -> RESTORE");
                         _manager_state = ManagerState::RESTORE_FLIGHT;
-			uint8_t return_mode = _pre_flip_mode;
-
 			// else {
 			// 	return_mode = PX4_CUSTOM_MAIN_MODE_POSITION;
 			// }
                         // uint8_t return_mode = _param_flip_keep_last.get() == 1
                         //        			? _pre_flip_mode
                         //                       : PX4_CUSTOM_MAIN_MODE_POSITION;
-                        if (return_mode == UINT8_MAX) {
-				PX4_ERR("[FlipManager] Invalid pre-flip mode, defaulting to POSITION");
-				return_mode = PX4_CUSTOM_MAIN_MODE_POSITION;
-			}
+			_restore_start_time = hrt_absolute_time();
+			PX4_INFO("[FlipManager] Starting brake timer...");
 
-			send_mode_command(return_mode);
                 }
                 break;
 
         case ManagerState::RESTORE_FLIGHT: {
-		vehicle_local_position_s local_pos{};
-		_vehicle_local_position_sub.copy(&local_pos);
-		_final_altitude = -local_pos.z;  // negate because NED
-		float altitude_change = _initial_altitude - _final_altitude;
-		PX4_INFO("[FlipManager] flip complete!");
-		PX4_INFO("[FlipManager] initial_altitude=%.2f final_initial_altitude=%.2f altitude_change=%.2f", (double)_initial_altitude, (double)_final_altitude, (double)altitude_change);
-		_initial_altitude = 0.0f;
-		_final_altitude = 0.0f;
-		_flip_direction = static_cast<FlipDirection>(_param_flip_direction_default.get());
-		_flip_axis = get_flip_axis();
-		_total_rotation_rad = 0.0f;
-		_manager_state = ManagerState::IDLE;
-		_last_flip_end_time = hrt_absolute_time();
-		_flip_start_time = 0;
-                return;
+		PX4_INFO("[FlipManager] BRAKING!");
+		vehicle_rates_setpoint_s brake{};
+		brake.timestamp = hrt_absolute_time();
+		brake.roll = 0.f;
+		brake.pitch = 0.f;
+		brake.yaw = 0.f;
+		brake.thrust_body[2] = -0.3f; // maintain some hover thrust
+		_rates_setpoint_pub.publish(brake);
+		if (hrt_elapsed_time(&_restore_start_time) >  (static_cast<uint64_t>(_restore_duration_us.get()) * 1000)) { //make param
+			PX4_INFO("[FlipManager] BRAKING COMPLETE!");
+			vehicle_local_position_s local_pos{};
+			_vehicle_local_position_sub.copy(&local_pos);
+			_final_altitude = -local_pos.z;  // negate because NED
+			float altitude_change = _initial_altitude - _final_altitude;
+			PX4_INFO("[FlipManager] flip complete!");
+			PX4_INFO("[FlipManager] initial_altitude=%.2f final_initial_altitude=%.2f altitude_change=%.2f", (double)_initial_altitude, (double)_final_altitude, (double)altitude_change);
+			_initial_altitude = 0.0f;
+			_final_altitude = 0.0f;
+			_flip_direction = static_cast<FlipDirection>(_param_flip_direction_default.get());
+			_flip_axis = get_flip_axis();
+			_total_rotation_rad = 0.0f;
+			_manager_state = ManagerState::IDLE;
+			_last_flip_end_time = hrt_absolute_time();
+			_flip_start_time = 0;
+
+			uint8_t return_mode = _pre_flip_mode;
+			if (return_mode == UINT8_MAX) {
+				PX4_ERR("[FlipManager] Invalid pre-flip mode, defaulting to POSITION");
+				return_mode = PX4_CUSTOM_MAIN_MODE_POSITION;
+			}
+			send_mode_command(return_mode);
+			return;
+		}
+		break;
+
 	}
         }
 }
