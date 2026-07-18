@@ -55,6 +55,20 @@ parameters:
       default: 3
       min: 1
       max: 8
+    FLIP_ANG_STOP:
+      description:
+        short: Flip stop angle override
+        long: |-
+          Accumulated rotation angle in degrees at which the flip ends early.
+          Set to 0 to disable early stop. When 0, commands zero roll rate
+          (hover test) while owning control for the normal flip duration.
+      type: float
+      unit: deg
+      default: 0.0
+      min: 0.0
+      max: 360.0
+      decimal: 1
+      increment: 5.0
 - group: Flip Manager Throttle
   definitions:
     FLIP_THR_INIT:

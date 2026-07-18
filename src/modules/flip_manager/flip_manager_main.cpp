@@ -40,7 +40,7 @@ static constexpr uint8_t PX4_CUSTOM_MAIN_MODE_POSITION{3};
 static constexpr uint8_t PX4_CUSTOM_MAIN_MODE_ALTCTL{2};
 static constexpr uint8_t PX4_CUSTOM_MAIN_MODE_STABILIZED{7};
 static constexpr uint8_t PX4_CUSTOM_MAIN_MODE_OFFBOARD{6}; // MAYBE - DEPENDS ON STABILITY
-static constexpr hrt_abstime FLIP_TIMEOUT_US = 5'000'000; // 5 seconds
+static constexpr hrt_abstime FLIP_TIMEOUT_US = 2'000'000; // 2 seconds
 
 FlipManager::FlipManager() :
 	ModuleParams(nullptr),
@@ -377,7 +377,7 @@ void FlipManager::Run()
                 	   && !control_mode.flag_control_attitude_enabled;
 
         // check trigger inputs only when idle
-        if (_manager_state == ManagerState::IDLE) {
+        if (_manager_state == ManagerState::IDLE && armed) {
                 check_trigger(vehicle_status);
         }
 
@@ -401,10 +401,15 @@ void FlipManager::flip_state_machine(bool in_acro)
         const float thr_trans  = -_param_flip_throttle_transition.get();
         const float thr_rec    = -_param_flip_throttle_recovery.get();
 
+	// early stop check — if FLIP_ANG_STOP > 0 and we hit the angle, abort
+	const float ang_stop = math::radians(_param_flip_angle_stop_deg.get());
+	const bool hover_test = (math::radians(_param_flip_angle_stop_deg.get()) <= 0.0f);
+
+
 	vehicle_rates_setpoint_s 	rates_setpoint{};
 	rates_setpoint.timestamp	= hrt_absolute_time();
-	rates_setpoint.roll  = flip_rate * _flip_axis.roll;
-	rates_setpoint.pitch = flip_rate * _flip_axis.pitch;
+	// rates_setpoint.roll  = flip_rate * _flip_axis.roll;
+	// rates_setpoint.pitch = flip_rate * _flip_axis.pitch;
 
         switch (_manager_state) {
         case ManagerState::IDLE:
@@ -429,32 +434,46 @@ void FlipManager::flip_state_machine(bool in_acro)
 
 			_manager_state      = ManagerState::FLIP_INITIAL;
 
+			_flip_start_time = hrt_absolute_time();  // set once on entry
+
 			return;
 
                 }
                 // timeout check
-                if (hrt_elapsed_time(&_mode_switch_start_time) > 500000) {
+                else if (hrt_elapsed_time(&_mode_switch_start_time) > 500000) {
                         PX4_ERR("[FlipManager] ACRO switch timeout, aborting");
 			abort_flip();
                 }
                 return;
 	}
         case ManagerState::FLIP_INITIAL:
-		_flip_start_time = hrt_absolute_time();  // set once on entry
-                rates_setpoint.roll  = flip_rate * _flip_axis.roll;
-		rates_setpoint.pitch = flip_rate * _flip_axis.pitch;
+		if (ang_stop > 0.0f && _total_rotation_rad >= ang_stop) {
+				PX4_INFO("[FlipManager] Stop angle %.1f deg reached, ending flip",
+					(double)math::degrees(ang_stop));
+				abort_flip();
+				return;
+			}
+		// _flip_start_time = hrt_absolute_time();  // set once on entry
+                rates_setpoint.roll  = hover_test ? 0.0f : flip_rate * _flip_axis.roll;
+		rates_setpoint.pitch = hover_test ? 0.0f : flip_rate * _flip_axis.pitch;
                 rates_setpoint.thrust_body[2]    = thr_init;
                 _rates_setpoint_pub.publish(rates_setpoint);
                 if (_total_rotation_rad >= ang_init) {
                         PX4_INFO("[FlipManager] INITIAL -> TRANSITION");
                         _manager_state = ManagerState::FLIP_TRANSITION;
-			_flip_start_time = hrt_absolute_time();
+			//_flip_start_time = hrt_absolute_time();
                 }
                 break;
 
         case ManagerState::FLIP_TRANSITION:
-                rates_setpoint.roll  = flip_rate * _flip_axis.roll;
-		rates_setpoint.pitch = flip_rate * _flip_axis.pitch;
+		if (ang_stop > 0.0f && _total_rotation_rad >= ang_stop) {
+				PX4_INFO("[FlipManager] Stop angle %.1f deg reached, ending flip",
+					(double)math::degrees(ang_stop));
+				abort_flip();
+				return;
+			}
+                rates_setpoint.roll  = hover_test ? 0.0f : flip_rate * _flip_axis.roll;
+                rates_setpoint.pitch = hover_test ? 0.0f : flip_rate * _flip_axis.pitch;
                 rates_setpoint.thrust_body[2]    = thr_trans;
                 _rates_setpoint_pub.publish(rates_setpoint);
                 if (_total_rotation_rad >= ang_trans) {
@@ -464,8 +483,14 @@ void FlipManager::flip_state_machine(bool in_acro)
                 break;
 
         case ManagerState::FLIP_RECOVERY:
-                rates_setpoint.roll  = flip_rate * _flip_axis.roll;
-		rates_setpoint.pitch = flip_rate * _flip_axis.pitch;
+		if (ang_stop > 0.0f && _total_rotation_rad >= ang_stop) {
+				PX4_INFO("[FlipManager] Stop angle %.1f deg reached, ending flip",
+					(double)math::degrees(ang_stop));
+				abort_flip();
+				return;
+			}
+                rates_setpoint.roll  = hover_test ? 0.0f : flip_rate * _flip_axis.roll;
+		rates_setpoint.pitch = hover_test ? 0.0f : flip_rate * _flip_axis.pitch;
                 rates_setpoint.thrust_body[2]    = thr_rec;
                 _rates_setpoint_pub.publish(rates_setpoint);
                 if (_total_rotation_rad >= ang_rec) {
@@ -479,12 +504,12 @@ void FlipManager::flip_state_machine(bool in_acro)
                         //                       : PX4_CUSTOM_MAIN_MODE_POSITION;
 			_restore_start_time = hrt_absolute_time();
 			PX4_INFO("[FlipManager] Starting brake timer...");
+			PX4_INFO("[FlipManager] BRAKING!");
 
                 }
                 break;
 
         case ManagerState::RESTORE_FLIGHT: {
-		PX4_INFO("[FlipManager] BRAKING!");
 		vehicle_rates_setpoint_s brake{};
 		brake.timestamp = hrt_absolute_time();
 		brake.roll = 0.f;
@@ -560,6 +585,14 @@ int FlipManager::custom_command(int argc, char *argv[])
 
 		FlipManager *instance = get_instance<FlipManager>(desc);
 
+		if (instance->_parameter_update_sub.updated()) {
+			parameter_update_s param_update;
+			instance->_parameter_update_sub.copy(&param_update);
+
+			instance->updateParams();
+		}
+
+
                 uint8_t flip_direction = instance->_param_flip_direction_default.get();  // default to flip 1 if no arg given
 
                 if (argc > 1) {
@@ -570,8 +603,13 @@ int FlipManager::custom_command(int argc, char *argv[])
                                 return 1;
                         }
 
-                        flip_direction = (uint8_t)dir;
+                        flip_direction = static_cast<uint8_t>(dir);
                 }
+
+		if (!instance->_param_flip_en.get()) {
+			PX4_WARN("[FlipManager] Flip disabled via FLIP_EN, ignoring trigger");
+			return 0;
+		}
 
                 if (instance) {
                         PX4_WARN("[FlipManager] Flip trigger received! Direction: %u", flip_direction);
@@ -596,7 +634,6 @@ int FlipManager::print_usage(const char *reason)
 		R"DESCR(
 ### Description
 Automated Flip Manager module.
-
 Executes an automated aerobatic flip in one of eight directions
 when commanded from the PX4 shell or other trigger source.
 )DESCR");
