@@ -161,6 +161,7 @@ private:
 		(ParamFloat<px4::params::FLIP_ANG_INIT>)	_param_flip_angle_initial_deg, // Need be converted to radians
 		(ParamFloat<px4::params::FLIP_ANG_TRANS>)	_param_flip_angle_transition_deg,
 		(ParamFloat<px4::params::FLIP_ANG_REC>)		_param_flip_angle_recovery_deg,
-		(ParamInt<px4::params::FLIP_RESTORE_MS>)		_restore_duration_us
+		(ParamInt<px4::params::FLIP_RESTORE_MS>)		_restore_duration_us,
+		(ParamFloat<px4::params::FLIP_ANG_STOP>) _param_flip_angle_stop_deg
 	)
 };

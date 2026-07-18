@@ -89,3 +89,5 @@ param set-default EKF2_HGT_REF 2
 # I saw a very sketchy extreme yaw setpoint that I cant explain
 # https://review.px4.io/plot_app?log=4b69399f-b001-4dc2-acd5-e779fe266799
 param set-default MC_YAWRATE_MAX 100
+
+flip_manager start
