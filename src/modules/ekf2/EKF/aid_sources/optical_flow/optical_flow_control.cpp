@@ -128,12 +128,16 @@ void Ekf::controlOpticalFlowFusion(const imuSample &imu_delayed)
 		if (_flow_counter == 0) {
 			_flow_vel_body_lpf.reset(_flow_vel_body);
 			_flow_rate_compensated_lpf.reset(_flow_rate_compensated);
+			_flow_lpf_time_last_us = flow_sample.time_us;
 			_flow_counter = 1;
 
 		} else {
 
-			_flow_vel_body_lpf.update(_flow_vel_body);
-			_flow_rate_compensated_lpf.update(_flow_rate_compensated);
+			// the filters run once per flow sample, not once per EKF update
+			const uint64_t flow_dt_us = flow_sample.time_us - _flow_lpf_time_last_us;
+			_flow_vel_body_lpf.update(_flow_vel_body, flow_dt_us);
+			_flow_rate_compensated_lpf.update(_flow_rate_compensated, flow_dt_us);
+			_flow_lpf_time_last_us = flow_sample.time_us;
 			_flow_counter++;
 		}
 
@@ -157,7 +161,7 @@ void Ekf::controlOpticalFlowFusion(const imuSample &imu_delayed)
 				&& is_magnitude_good
 				&& is_tilt_good
 				&& (_flow_counter > 10)
-				&& (isTerrainEstimateValid() || isHorizontalAidingActive() || (_height_sensor_ref == HeightSensor::RANGE))
+				&& (isHeightAboveGroundEstimateValid() || isHorizontalAidingActive())
 				&& isTimedOut(_aid_src_optical_flow.time_last_fuse, (uint64_t)2e6); // Prevent rapid switching
 
 		// If the height is relative to the ground, terrain height cannot be observed.
@@ -205,7 +209,7 @@ void Ekf::controlOpticalFlowFusion(const imuSample &imu_delayed)
 					}
 
 				} else {
-					if (isTerrainEstimateValid() || (_height_sensor_ref == HeightSensor::RANGE)) {
+					if (isHeightAboveGroundEstimateValid()) {
 						ECL_INFO("starting optical flow, resetting");
 						resetFlowFusion(flow_sample);
 						_control_status.flags.opt_flow = true;

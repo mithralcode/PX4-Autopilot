@@ -173,6 +173,7 @@ The [supported worlds](../sim_gazebo_gz/worlds.md) are listed below.
 | `baylands`        | `make px4_sitl *_baylands`        | Світ Baylands оточений водою                                |
 | `lawn`            | `make px4_sitl *_lawn`            | Lawn world for testing rovers                               |
 | `rover`           | `make px4_sitl *_rover`           | Rover world (optimised/preferred)        |
+| `ridge`           | `make px4_sitl *_ridge`           | World with a sloped ridge for testing terrain following     |
 | `walls`           | `make px4_sitl *_walls`           | Wall world for testing collision prevention                 |
 | `windy`           | `make px4_sitl *_windy`           | Порожній світ з увімкненим вітром                           |
 | `moving_platform` | `make px4_sitl *_moving_platform` | World with moving takeoff / landing platform                |
@@ -358,7 +359,7 @@ See [Simulation > Environment Configuration](../simulation/index.md#environment-
 The PX4 Gazebo worlds and models databases [can be found on GitHub here](https://github.com/PX4/PX4-gazebo-models).
 
 :::info
-`gz_env.sh.in` is compiled and made available in `$PX4_DIR/build/px4_sitl_default/rootfs/gz_env.sh`
+`gz_env.sh.in` is compiled and made available in `$PX4_DIR/build/px4_sitl_default/gz_env.sh`
 :::
 
 ### Приклади

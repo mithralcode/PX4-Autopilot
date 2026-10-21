@@ -196,6 +196,8 @@
 /* PWM
  */
 #define DIRECT_PWM_OUTPUT_CHANNELS   9
+/* Capture channels (FMU_CAP1) run from this index to the end */
+#define DIRECT_PWM_FIRST_CAPTURE_CHANNEL  8
 
 
 /* Power supply control and monitoring GPIOs */
@@ -263,11 +265,6 @@
 #define RC_SERIAL_PORT                     "/dev/ttyS5"
 #define RC_SERIAL_SINGLEWIRE
 #define RC_SERIAL_SWAP_RXTX
-
-/* Input Capture Channels. */
-#define INPUT_CAP1_TIMER                  1
-#define INPUT_CAP1_CHANNEL     /* T1C2 */ 2
-#define GPIO_INPUT_CAP1        /*  PE11 */ GPIO_TIM1_CH2IN
 
 /* PWM input driver. Use FMU AUX5 pins attached to timer4 channel 2 */
 #define PWMIN_TIMER                       4

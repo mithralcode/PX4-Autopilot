@@ -51,7 +51,7 @@ The ESCs should initialize and the motors turn in the correct directions.
 ## ESC Commands {#commands}
 
 Commands can be sent to the ESC via the [MAVLink shell](../debug/mavlink_shell.md).
-See [here](../modules/modules_driver.md#dshot) for a full reference of the supported commands.
+See the [`dshot` module](../modules/modules_driver.md#dshot) for a full reference of the supported commands.
 
 ## ESC Telemetry
 
@@ -144,3 +144,21 @@ PX4 can read and write AM32 ESC firmware settings (EEPROM) via a ground station,
 PX4 automatically reads the full EEPROM from each ESC on boot.
 The ground station can then display individual settings and allow the user to modify them.
 Changes are written back to the ESC one byte at a time using the DShot programming protocol.
+
+## ESC Serial Passthrough
+
+<Badge type="tip" text="main (PX4 v2.0)" />
+
+On STM32F7/H7 boards, PX4 can pass UART traffic through an ESC signal pin using a software bit-bang UART.
+This lets ESC configuration and firmware tools on a ground station or companion computer talk to the ESC over MAVLink, without disconnecting it from the flight controller.
+
+To use it, run the [bridge application](../uart/serial_passthrough.md#bridge-application) (`Tools/mavlink_serial_bridge.py`) on the computer connected to the vehicle, and point the tool at the virtual serial port it creates.
+Only one ESC channel can be used at a time, at up to 19200 baud.
+
+::: warning
+ESC passthrough disables DShot and PWM outputs, so the motors can't be driven while it's in use.
+The bridge's `--setup` option sets `PASSTHRU_EN` to `1` and reboots the flight controller, which then boots with DShot and PWM outputs off.
+PX4 resets `PASSTHRU_EN` to `0` during that boot, so normal outputs return on the next reboot.
+:::
+
+See [Serial Passthrough (MAVLink SERIAL_CONTROL)](../uart/serial_passthrough.md) for build configuration, supported channels, and limitations.

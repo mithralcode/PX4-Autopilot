@@ -25,6 +25,7 @@ For safety reasons, the default gains are set to low values.
   스로틀을 천천히 증가시키고 진동을 점검하십시오.
 - Tune the vehicle around the hovering thrust point, and use the [thrust curve parameter](#thrust-curve) to account for thrust non-linearities or high-thrust oscillations.
 - Optionally enable the high-rate logging profile with the [SDLOG_PROFILE](../advanced_config/parameter_reference.md#SDLOG_PROFILE) parameter so you can use the log to evaluate the rate and attitude tracking performance (the option can be disabled afterwards).
+- Disable automatic [gain compression](../features_mc/gain_compression.md) ([MC_GC_EN](../advanced_config/parameter_reference.md#MC_GC_EN)) if you enabled it, to avoid over-tuning (it is disabled by default).
 
 :::warning
 Always disable [MC_AIRMODE](../advanced_config/parameter_reference.md#MC_AIRMODE) when tuning a vehicle.
@@ -240,7 +241,7 @@ _normalized_value = ( raw_value - min (raw_value) ) / ( max ( raw_value ) - min 
 
 정규화된 값의 산점도를 얻은 후 방정식을 플로팅하여 곡선을 일치시킬 수 있습니다.
 
-_rel_thrust = ( `THR_MDL_FAC` ) _ rel_signal^2 + ( 1 - `THR_MDL_FAC` ) \* rel_signal\*
+_rel_thrust = ( `THR_MDL_FAC` ) _ re&#x6C;_&#x73;ignal^2 + ( 1 - `THR_MDL_FAC` ) \* re&#x6C;_&#x73;ignal\*
 
 0과 1 사이의 정규화된 모터 명령 값의 선형 범위.
 Note that this is the equation that is used in the firmware to map thrust and motor command, as shown in the [THR_MDL_FAC](../advanced_config/parameter_reference.md#THR_MDL_FAC) parameter reference.

@@ -25,6 +25,7 @@ For safety reasons, the default gains are set to low values.
   Повільно збільшуйте газ і перевіряйте наявність коливань.
 - Tune the vehicle around the hovering thrust point, and use the [thrust curve parameter](#thrust-curve) to account for thrust non-linearities or high-thrust oscillations.
 - Optionally enable the high-rate logging profile with the [SDLOG_PROFILE](../advanced_config/parameter_reference.md#SDLOG_PROFILE) parameter so you can use the log to evaluate the rate and attitude tracking performance (the option can be disabled afterwards).
+- Disable automatic [gain compression](../features_mc/gain_compression.md) ([MC_GC_EN](../advanced_config/parameter_reference.md#MC_GC_EN)) if you enabled it, to avoid over-tuning (it is disabled by default).
 
 :::warning
 Always disable [MC_AIRMODE](../advanced_config/parameter_reference.md#MC_AIRMODE) when tuning a vehicle.
@@ -240,7 +241,7 @@ _normalized_value = ( raw_value - min (raw_value) ) / ( max ( raw_value ) - min 
 
 Після того, як у вас є діаграма розкиду нормалізованих значень, ви можете спробувати зробити так, щоб крива відповідала шляхом побудови рівняння
 
-_rel_thrust = ( `THR_MDL_FAC` ) _ rel_signal^2 + ( 1 - `THR_MDL_FAC` ) \* rel_signal\*
+_rel_thrust = ( `THR_MDL_FAC` ) _ re&#x6C;_&#x73;ignal^2 + ( 1 - `THR_MDL_FAC` ) \* re&#x6C;_&#x73;ignal\*
 
 на лінійному діапазоні нормалізованих значень команд двигуна від 0 до 1.
 Note that this is the equation that is used in the firmware to map thrust and motor command, as shown in the [THR_MDL_FAC](../advanced_config/parameter_reference.md#THR_MDL_FAC) parameter reference.
