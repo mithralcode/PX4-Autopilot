@@ -33,7 +33,6 @@
 
 #include "flip_manager.hpp"
 
-ModuleBase::Descriptor FlipManager::desc{task_spawn, custom_command, print_usage};
 
 static constexpr uint8_t PX4_CUSTOM_MAIN_MODE_ACRO{5};
 static constexpr uint8_t PX4_CUSTOM_MAIN_MODE_POSITION{3};
@@ -278,7 +277,7 @@ void FlipManager::Run()
 {
         if (should_exit()) {
                 _angular_velocity_sub.unregisterCallback();
-                exit_and_cleanup(desc);
+                exit_and_cleanup();
                 return;
         }
 
@@ -550,7 +549,7 @@ void FlipManager::flip_state_machine(bool in_acro)
 
 int FlipManager::task_spawn(int argc, char *argv[])
 {
-	if (get_instance<FlipManager>(desc) != nullptr) {
+	if (get_instance() != nullptr) {
 		PX4_WARN("[FlipManager] Already running");
 		return PX4_OK;
 	}
@@ -558,8 +557,8 @@ int FlipManager::task_spawn(int argc, char *argv[])
         FlipManager *instance = new FlipManager();
 
         if (instance) {
-                desc.object.store(instance);
-                desc.task_id = task_id_is_work_queue;
+                _object.store(instance);
+                _task_id = task_id_is_work_queue;
 
                 if (instance->init()) {
 			PX4_INFO("[FlipManager] Task successfully spawned.");
@@ -572,8 +571,8 @@ int FlipManager::task_spawn(int argc, char *argv[])
         }
 
         delete instance;
-        desc.object.store(nullptr);
-        desc.task_id = -1;
+        _object.store(nullptr);
+        _task_id = -1;
 
 	PX4_INFO("[FlipControl] Failed to spawn task.");
         return PX4_ERROR;
@@ -583,7 +582,7 @@ int FlipManager::custom_command(int argc, char *argv[])
 {
         if (argc > 0 && strcmp(argv[0], "start_flip") == 0) {
 
-		FlipManager *instance = get_instance<FlipManager>(desc);
+		FlipManager *instance = get_instance();
 
 		if (instance->_parameter_update_sub.updated()) {
 			parameter_update_s param_update;
@@ -662,5 +661,5 @@ when commanded from the PX4 shell or other trigger source.
 
 extern "C" __EXPORT int flip_manager_main(int argc, char *argv[])
 {
-	return FlipManager::main(FlipManager::desc, argc, argv);
+	return FlipManager::main(argc, argv);
 }

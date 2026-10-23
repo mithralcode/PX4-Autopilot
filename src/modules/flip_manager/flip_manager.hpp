@@ -58,12 +58,11 @@
 // Note: Depending on your exact PX4 branch version, the path may alternatively be:
 
 
-class FlipManager : public ModuleBase,
+class FlipManager : public ModuleBase<FlipManager>,
 		    public ModuleParams,
 		    public px4::WorkItem
 {
 public:
-	static Descriptor desc;
 
 	FlipManager();
 	~FlipManager() override = default;
